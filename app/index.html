@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rumah Arus — Buku Anggaran Keluarga</title>
+  <meta name="description" content="Rumah Arus adalah buku anggaran rumah tangga yang berjalan di browser: catat pemasukan dan pengeluaran, atur anggaran per kategori, lihat laporan bulanan, dan simpan semuanya di perangkat Anda.">
+  <meta name="theme-color" content="#1f4d3a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke isi halaman</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="Rumah Arus">
+        <path d="M4 19 L20 5 L36 19" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 18 V34 H32 V18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 27 q4 -4 8 0 t8 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">Rumah Arus</span>
+        <span class="brand-sub">Buku anggaran keluarga</span>
+      </div>
+    </div>
+
+    <div class="month-picker" role="group" aria-label="Pilih bulan anggaran">
+      <button type="button" class="icon-btn" id="month-prev" aria-label="Bulan sebelumnya">‹</button>
+      <div class="month-label">
+        <span id="month-name">November 2026</span>
+        <span class="month-hint" id="month-hint">bulan berjalan</span>
+      </div>
+      <button type="button" class="icon-btn" id="month-next" aria-label="Bulan berikutnya">›</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Navigasi utama">
+    <a href="#/dashboard" data-route="dashboard">
+      <span class="tab-ico" aria-hidden="true">◧</span><span>Dashboard</span>
+    </a>
+    <a href="#/transaksi" data-route="transaksi">
+      <span class="tab-ico" aria-hidden="true">≡</span><span>Transaksi</span>
+    </a>
+    <a href="#/anggaran" data-route="anggaran">
+      <span class="tab-ico" aria-hidden="true">◔</span><span>Anggaran</span>
+    </a>
+    <a href="#/laporan" data-route="laporan">
+      <span class="tab-ico" aria-hidden="true">◫</span><span>Laporan</span>
+    </a>
+    <a href="#/pengaturan" data-route="pengaturan">
+      <span class="tab-ico" aria-hidden="true">⚙</span><span>Pengaturan</span>
+    </a>
+  </nav>
+
+  <main id="main" class="wrap">
+    <section id="view" class="view" aria-live="polite"></section>
+  </main>
+
+  <footer class="foot wrap">
+    <p><strong>Rumah Arus</strong> — dibuat untuk keluarga yang ingin tahu ke mana uangnya pergi. Semua data tersimpan di browser ini (localStorage); tidak ada yang dikirim ke mana pun.</p>
+    <p class="foot-meta">Versi 1.0 · Berjalan tanpa internet · Data contoh dapat diubah atau dihapus kapan saja.</p>
+  </footer>
+
+  <dialog id="tx-dialog" class="sheet">
+    <form method="dialog" id="tx-form">
+      <header class="sheet-head">
+        <h2 id="tx-title">Tambah transaksi</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Tutup">✕</button>
+      </header>
+
+      <div class="seg" role="radiogroup" aria-label="Jenis transaksi">
+        <label><input type="radio" name="type" value="expense" checked><span>Pengeluaran</span></label>
+        <label><input type="radio" name="type" value="income"><span>Pemasukan</span></label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Tanggal</span>
+          <input type="date" name="date" required>
+        </label>
+        <label class="field">
+          <span>Jumlah (Rp)</span>
+          <input type="number" name="amount" min="1" step="1" inputmode="numeric" placeholder="150000" required>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Kategori</span>
+        <select name="category" required></select>
+      </label>
+
+      <label class="field">
+        <span>Catatan</span>
+        <input type="text" name="note" maxlength="90" placeholder="Misalnya: belanja mingguan Pasar Kosambi">
+      </label>
+
+      <p class="amount-preview" id="amount-preview">Rp 0</p>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close>Batal</button>
+        <button type="submit" class="btn primary" id="tx-submit">Simpan transaksi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="sheet narrow">
+    <form method="dialog">
+      <header class="sheet-head">
+        <h2 id="confirm-title">Hapus transaksi?</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Tutup">✕</button>
+      </header>
+      <p id="confirm-text" class="confirm-text"></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close>Batal</button>
+        <button type="button" class="btn danger" id="confirm-yes">Ya, hapus</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

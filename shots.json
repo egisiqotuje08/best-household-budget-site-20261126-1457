@@ -1,0 +1,34 @@
+[
+  {
+    "file": "1-dashboard.jpg",
+    "path": "#/dashboard",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  {
+    "file": "2-transaksi.jpg",
+    "path": "#/transaksi",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  {
+    "file": "3-anggaran.jpg",
+    "path": "#/anggaran",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    }
+  },
+  {
+    "file": "4-dashboard-ponsel.jpg",
+    "path": "#/dashboard",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    }
+  }
+]
