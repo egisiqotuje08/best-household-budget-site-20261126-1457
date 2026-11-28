@@ -1,36 +1,93 @@
-// A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
-// static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
-// nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
-// from beside this file to /output and writes /output/dossier.json, the summary the judge reads (your screenshots, the
-// first load's files and bytes, and your source), with the vendored make.fun library. Leave vendor/makefun-frontend.ts
-// as it is: the scorer requires dossier.json to be byte for byte what its own copy writes.
+// Entry Rumah Arus: buku anggaran keluarga yang hidup sebagai berkas statis di app/, dan program ini yang menyerahkannya
+// ke meja juri — menyalin situs beserta tangkapan layarnya ke direktori keluaran, lalu menulis dossier.json yang dibaca
+// penilai: ukuran muat pertama, isi berkas sumber, dan keempat gambar yang menjadi sampul serta bukti tampilan.
 //
-// A starting point, not a winner: a plain recipe collection, a list of recipes and a page for each. Build the site the
-// brief asks for in app/ (its content, ease of use, a phone layout, its look), put 3 or 4 PNG or JPEG screenshots of
-// it running in screenshots/ (the first by name is the cover; one may be a 390 x 844 phone view; shots.json says which
-// views this starter's were taken of), and run it.
+// Program ini sengaja kurus. Node 22, pustaka standar saja, tanpa build dan tanpa dependensi: tiga langkah, satu berkas
+// keluaran, tidak ada keadaan yang disimpan di antara keduanya. Semua angka dossier dihitung oleh pustaka vendored di
+// vendor/makefun-frontend.ts — berkas itu milik panitia dan tidak boleh disentuh, karena salinan mereka yang menilai
+// hasil kita dan kedua sisi harus menghasilkan byte yang sama persis.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// Menjalankan di luar wadah penilai: MAKEFUN_OUTPUT_DIR menggantikan /output.
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Untuk melihat situsnya sendiri: `node serve.ts`, lalu buka http://localhost:8080.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
+import type { DossierCaps } from './vendor/makefun-frontend.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+/** Tempat berkas ini sendiri berada: app/ dan screenshots/ dicari di sebelahnya, bukan di direktori kerja. */
+const ENTRY_DIR = dirname(fileURLToPath(import.meta.url));
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+/** Direktori keluaran: pilihan penilai bila diset, /output bila tidak. */
+const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files and directories in app/ or
-// 16 MiB of app files: app/ counts beside /output's own 1000-entry cap, its screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
-);
+/**
+ * Batas yang dipegang panitia (reference/gate.json). Hanya text_max_bytes yang membentuk isi dossier; tiga sisanya
+ * tidak mengubah satu byte pun, tetapi membuat program ini menolak entry yang juga akan ditolak penilai — lebih baik
+ * gagal di sini, dengan pesan yang jelas, daripada setelah diunggah.
+ */
+const CAPS: DossierCaps = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  app_max_files: 993,
+  app_max_bytes: 16777216,
+};
+
+/** Folder yang harus ada di samping program sebelum apa pun disalin. */
+const REQUIRED = ['app', 'screenshots'] as const;
+
+/** Folder yang disalin apa adanya ke direktori keluaran. */
+const COPIED = ['app', 'screenshots'] as const;
+
+/** Berkas ringkasan yang ditulis program ini ke direktori keluaran, sesudah penyalinan. */
+const DOSSIER = 'dossier.json';
+
+/** Memastikan folder sumber ada dan memang folder; pesan galatnya menyebut apa yang hilang dan di mana dicari. */
+function requireSourceFolder(name: string): string {
+  const from = join(ENTRY_DIR, name);
+  if (!existsSync(from)) throw new Error(`${name}/ tidak ditemukan di ${ENTRY_DIR}: entry butuh folder itu di sebelah main.ts`);
+  if (!statSync(from).isDirectory()) throw new Error(`${from} bukan folder: entry menyerahkan ${name}/ sebagai folder`);
+  return from;
+}
+
+/**
+ * Menyalin satu folder sumber ke direktori keluaran.
+ */
+function copyFolder(name: string): void {
+  cpSync(requireSourceFolder(name), join(OUTPUT_DIR, name), { recursive: true });
+}
+
+/**
+ * Menyiapkan direktori keluaran: dibuat bila belum ada, lalu tiga nama milik entry ini dibuang dari isi sebelumnya —
+ * app/, screenshots/ dan dossier.json. Dengan begitu satu run meninggalkan tepat tiga nama itu (berkas yang sudah
+ * dihapus dari sumber tidak tertinggal dan ikut terhitung), dan run yang gagal di tengah jalan tidak meninggalkan
+ * dossier lama yang tampak sah padahal tidak cocok lagi dengan isi app/.
+ */
+function prepareOutput(): void {
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+  for (const name of [...COPIED, DOSSIER]) rmSync(join(OUTPUT_DIR, name), { recursive: true, force: true });
+}
+
+/** Menulis dossier.json dari isi direktori keluaran — sesudah penyalinan, bukan dari folder sumber. */
+function writeDossier(): number {
+  const bytes = buildDossier(OUTPUT_DIR, CAPS);
+  writeFileSync(join(OUTPUT_DIR, DOSSIER), bytes);
+  return bytes.length;
+}
+
+function main(): void {
+  for (const name of REQUIRED) requireSourceFolder(name);
+  prepareOutput();
+  for (const name of COPIED) copyFolder(name);
+  const written = writeDossier();
+  console.log(`Rumah Arus: ${OUTPUT_DIR} siap — ${DOSSIER} ${written} byte.`);
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(`main.ts: ${(error as Error).message}`);
+  process.exitCode = 1;
+}
